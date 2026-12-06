@@ -37,6 +37,7 @@
             casks = [ "docker" ];
             brews = [
               "xcode-build-server" # CLI package
+              "rtk"
             ];
 
           };

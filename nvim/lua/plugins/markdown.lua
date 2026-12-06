@@ -1,8 +1,4 @@
+-- the markdown extra brings render-markdown (in-buffer rendering); drop the old browser preview
 return {
-  "iamcco/markdown-preview.nvim",
-  ft = { "markdown" },
-  cmd = { "MarkdownPreview", "MarkdownPreviewStop", "MarkdownPreviewToggle" },
-  build = function()
-    vim.fn["mkdp#util#install"]()
-  end,
+  { "iamcco/markdown-preview.nvim", enabled = false },
 }

@@ -7,7 +7,7 @@
   pkgs.uv
   pkgs.go
   pkgs.jdk
-  pkgs.swift
-  pkgs.swiftPackages.swiftpm
+  # pkgs-unstable.swift
+  # pkgs-unstable.swiftPackages.swiftpm
   # pkgs.opam
 ]

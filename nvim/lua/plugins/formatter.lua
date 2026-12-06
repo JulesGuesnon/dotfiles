@@ -1,60 +1,23 @@
 local tooling = require("utils.tooling")
 
--- Get the formatter based on project config files
--- Priority: oxfmt > biome > prettier > oxfmt (default)
-local formatter = tooling.get_formatter()
+-- formatter chosen per buffer from the project's config files (see utils/tooling.lua)
+local function pick(bufnr)
+  return { tooling.get_formatter(bufnr) }
+end
+
+local web = {
+  "javascript", "javascriptreact", "typescript", "typescriptreact", "json", "jsonc",
+  "html", "css", "scss", "less", "vue", "markdown", "yaml", "graphql", "handlebars", "svg", "xml",
+}
 
 return {
   "stevearc/conform.nvim",
   optional = true,
-  opts = {
-    formatters_by_ft = {
-      -- JavaScript/TypeScript
-      ["javascript"] = { formatter },
-      ["javascriptreact"] = { formatter },
-      ["typescript"] = { formatter },
-      ["typescriptreact"] = { formatter },
-      -- JSON
-      ["json"] = { formatter },
-      ["jsonc"] = { formatter },
-      -- Web
-      ["html"] = { formatter },
-      ["css"] = { formatter },
-      ["scss"] = { formatter },
-      ["less"] = { formatter },
-
-      -- Vue
-      ["vue"] = { formatter },
-
-      -- Markdown
-      ["markdown"] = { formatter },
-      ["markdown.mdx"] = { formatter },
-      ["mdx"] = { formatter },
-
-      -- Other web formats
-      ["yaml"] = { formatter },
-      ["graphql"] = { formatter },
-      ["handlebars"] = { formatter },
-      ["svg"] = { formatter },
-      ["xml"] = { formatter },
-
-      -- OCaml (keep existing config)
-      ["ocaml"] = { "ocamlformat" },
-      ["menhir"] = { "ocamlformat" },
-      ["ocamlinterface"] = { "ocamlformat" },
-      ["ocamllex"] = { "ocamlformat" },
-      ["reason"] = { "ocamlformat" },
-      ["dune"] = { "dune" },
-    },
-    formatters = {
-      ocamlformat = {
-        args = { "--name", "$FILENAME", "-" },
-      },
-      dune = {
-        stdin = true,
-        command = "dune",
-        args = { "format-dune-file" },
-      },
-    },
-  },
+  opts = function(_, opts)
+    opts.formatters_by_ft = opts.formatters_by_ft or {}
+    for _, ft in ipairs(web) do
+      opts.formatters_by_ft[ft] = pick -- replaces whatever extras appended
+    end
+    opts.formatters_by_ft.swift = { "swift" } -- Apple's `swift format`, ships with Xcode
+  end,
 }

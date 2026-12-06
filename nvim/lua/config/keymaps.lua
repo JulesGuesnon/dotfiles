@@ -1,31 +1,15 @@
 -- Keymaps are automatically loaded on the VeryLazy event
 -- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
 
-local function map(mode, lhs, rhs, opts)
-  local keys = require("lazy.core.handler").handlers.keys
-  ---@cast keys LazyKeysHandler
-  -- do not create the keymap if a lazy keys handler exists
-  if not keys.active[keys.parse({ lhs, mode = mode }).id] then
-    opts = opts or {}
-    opts.silent = opts.silent ~= false
-    if opts.remap and not vim.g.vscode then
-      opts.remap = nil
-    end
-    vim.keymap.set(mode, lhs, rhs, opts)
-  end
-end
+local map = LazyVim.safe_keymap_set
 
-map("n", "<leader><Space>", "<leader>fF", { desc = "Find Files (cwd)", remap = true })
-map("n", "<S-g>", "<S-g>zz", { desc = "Go to bottom of the file", remap = true })
-map("n", "}", "}zz", { desc = "Jump paragraph", remap = true })
-map("n", "{", "{zz", { desc = "Jump paragraph", remap = true })
+-- keep the cursor centered on big jumps
+map("n", "G", "Gzz", { desc = "Go to bottom of the file" })
+map("n", "}", "}zz", { desc = "Jump paragraph" })
+map("n", "{", "{zz", { desc = "Jump paragraph" })
 
-vim.keymap.set("n", "<leader>db", "_v$%$y$%o<Esc>o<Esc>p", { desc = "Duplicate block", noremap = true })
-vim.keymap.set("n", "<TAB>", ">>")
-vim.keymap.set("n", "<S-TAB>", "<<")
+map("n", "<leader>db", "_v$%$y$%o<Esc>o<Esc>p", { desc = "Duplicate block" })
 
-vim.keymap.set("n", "<leader>k", "<cmd>LazyDocker<CR>", { desc = "Toggle LazyDocker", noremap = true, silent = true })
-
-
-
+-- note: in most terminals <Tab> is the same key as <C-i> (jump forward)
+map("n", "<Tab>", ">>", { desc = "Indent line" })
+map("n", "<S-Tab>", "<<", { desc = "Dedent line" })
