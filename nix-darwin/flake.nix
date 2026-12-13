@@ -1,105 +1,178 @@
 {
-  description = "Example nix-darwin system flake";
+  description = "Jules' macOS setup (nix-darwin)";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    nix-darwin.url = "github:LnL7/nix-darwin";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nix-darwin.url = "github:nix-darwin/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nixpkgs-unstable }:
+  outputs =
+    { self, nix-darwin, ... }:
     let
-      configuration = { pkgs, ... }:
+      configuration =
+        { pkgs, config, ... }:
+        let
+          user = config.system.primaryUser;
+          home = "/Users/${user}";
 
-        let
-          pkgs-unstable = import nixpkgs-unstable {
-            system = "aarch64-darwin";
-          };
-        in
-        let
-          args = { inherit pkgs pkgs-unstable; };
+          args = { inherit pkgs; };
           packages =
-            [ ]
-            ++ (import ./packages/base.nix args)
+            (import ./packages/base.nix args)
             ++ (import ./packages/terminal.nix args)
             ++ (import ./packages/apps.nix args)
             ++ (import ./packages/langs.nix args)
             ++ (import ./packages/ide.nix args)
             ++ (import ./packages/utils.nix args);
+
+          zshInit = import ./zshInit.nix {
+            inherit pkgs;
+            brewPrefix = config.homebrew.prefix;
+          };
+
+          # Tools whose config lives in ~/.config (T3 Code: same paths in its provider settings)
+          configDirs = {
+            XDG_CONFIG_HOME = "${home}/.config";
+            CLAUDE_CONFIG_DIR = "${home}/.config/claude";
+            CODEX_HOME = "${home}/.config/codex";
+          };
+
+          # Installed once if missing, then updated by hand, never by a rebuild:
+          # bun upgrade, uv self update, claude update, bun add -g <package>@latest
+          installOnce = pkgs.writeShellScript "install-once" ''
+            export PATH="$HOME/.bun/bin:$HOME/.local/bin:${pkgs.git}/bin:${pkgs.curl}/bin:/usr/bin:/bin"
+            export CLAUDE_CONFIG_DIR="${configDirs.CLAUDE_CONFIG_DIR}"
+            export CODEX_HOME="${configDirs.CODEX_HOME}"
+
+            [ -x "$HOME/.bun/bin/bun" ] || curl -fsSL https://bun.sh/install | bash
+            [ -x "$HOME/.local/bin/uv" ] || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+            [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash
+
+            # In ~/.bun/bin, not in one node version: found whatever node fnm selects
+            bun_global() { [ -x "$HOME/.bun/bin/$1" ] || bun add -g "$2"; }
+            bun_global codex @openai/codex
+            bun_global pi @earendil-works/pi-coding-agent
+            bun_global agent-browser agent-browser
+
+            # Run by bun: a new machine has no node yet
+            [ -d "$HOME/.agent-browser/browsers" ] || bun "$HOME/.bun/bin/agent-browser" install
+            [ -d "$HOME/.agents/skills/agent-browser" ] || bun x --bun skills add vercel-labs/agent-browser -g -y -s agent-browser -a codex
+
+            # Claude Code has its own skills folder: link it to that one copy
+            skill="$CLAUDE_CONFIG_DIR/skills/agent-browser"
+            [ -e "$skill" ] || [ -L "$skill" ] || {
+              mkdir -p "$(dirname "$skill")" && ln -s "$HOME/.agents/skills/agent-browser" "$skill"
+            }
+
+            # A failed download must not fail the rebuild
+            exit 0
+          '';
         in
-        let
-          zshInit = import ./zshInit.nix; in
         {
 
           homebrew = {
             enable = true;
-            casks = [ "docker" ];
-            brews = [
-              "xcode-build-server" # CLI package
-              "rtk"
+            onActivation = {
+              autoUpdate = true;
+              upgrade = true;
+              # Uninstalls any formula/cask not listed below (keeps app data, unlike "zap")
+              cleanup = "uninstall";
+            };
+            taps = [
+              "ardia-browser/tap"
             ];
-
+            casks = [
+              "docker-desktop"
+              "tailscale-app"
+              "fluidvoice"
+              "raycast"
+              "ghostty"
+              "gcloud-cli"
+              "ardia-browser/tap/ardia"
+            ];
+            brews = [
+              "xcode-build-server" # not in nixpkgs
+              "mole" # nixpkgs' mole is a different tool
+              "awscli" # nixpkgs lags several releases
+              "fnox" # nixpkgs lags several releases
+              "hidapi" # qmk
+              "make" # qmk
+              "python@3.14"
+            ];
           };
-          # List packages installed in system profile. To search by name, run:
-          # $ nix-env -qaP | grep wget
-          environment.systemPackages =
-            packages;
+
+          environment.systemPackages = packages;
 
           environment.variables = {
             EDITOR = "nvim";
             VISUAL = "nvim";
             GIT_EDITOR = "nvim";
-            JAVA_HOME = "${pkgs.jdk}";
-          };
+            JAVA_HOME = "${pkgs.jdk21}";
+            # On purpose: /tmp instead of the per-user folder macOS gives by default
+            TMPDIR = "/tmp";
+          }
+          // configDirs;
+
+          # Apps started from the Dock do not read the shell's environment
+          launchd.user.envVariables = configDirs;
 
           # Installed at /Library/Fonts/Nix\ Fonts/
           fonts.packages = [
             pkgs.nerd-fonts.fira-code
           ];
 
-          system.defaults = import ./system.nix;
-          # Necessary for using flakes on this system.
-          nix.settings = {
-            experimental-features = "nix-command flakes";
-            substituters = [
-              "https://cache.nixos.org/"
-            ];
-            trusted-public-keys = [
-              "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-            ];
-            builders-use-substitutes = true;
+          nix = {
+            settings = {
+              experimental-features = "nix-command flakes";
+              builders-use-substitutes = true;
+            };
+            # Each rebuild keeps the previous system for rollback: drop the ones older than 30 days
+            gc = {
+              automatic = true;
+              options = "--delete-older-than 30d";
+            };
+            # Hard-links identical files in the store
+            optimise.automatic = true;
           };
+
+          # Touch ID instead of the password for sudo
+          security.pam.services.sudo_local.touchIdAuth = true;
 
           programs.zsh = {
             enable = true;
             enableCompletion = true;
+            # compinit runs once, in interactiveShellInit, before fzf-tab
+            enableGlobalCompInit = false;
             enableBashCompletion = true;
             enableAutosuggestions = true;
             enableSyntaxHighlighting = true;
-            shellInit = zshInit.shellInit;
-            interactiveShellInit = zshInit.interactiveShellInit { inherit pkgs; };
-            loginShellInit = zshInit.loginShellInit;
-            promptInit = zshInit.loginShellInit;
+            inherit (zshInit) shellInit interactiveShellInit promptInit;
             enableFzfCompletion = true;
             enableFzfHistory = true;
           };
 
-          system.primaryUser = "julesguesnon";
-          # Set Git commit hash for darwin-version.
-          system.configurationRevision = self.rev or self.dirtyRev or null;
-
-          # Used for backwards compatibility, please read the changelog before changing.
-          # $ darwin-rebuild changelog
-          system.stateVersion = 5;
-
           # The platform the configuration will be used on.
           nixpkgs.hostPlatform = "aarch64-darwin";
+
+          system = {
+            activationScripts.postActivation.text = ''
+              sudo --user=${user} --set-home ${installOnce} || true
+            '';
+
+            defaults = import ./system.nix;
+
+            primaryUser = "julesguesnon";
+            # Set Git commit hash for darwin-version.
+            configurationRevision = self.rev or self.dirtyRev or null;
+
+            # Used for backwards compatibility, please read the changelog before changing.
+            # $ darwin-rebuild changelog
+            stateVersion = 5;
+          };
         };
     in
     {
-      # Build darwin flake using:
-      # $ darwin-rebuild build --flake .#MacBook-Pro-2
+      # sudo darwin-rebuild switch --flake ~/.config/nix-darwin#default
       darwinConfigurations."default" = nix-darwin.lib.darwinSystem {
         modules = [ configuration ];
       };

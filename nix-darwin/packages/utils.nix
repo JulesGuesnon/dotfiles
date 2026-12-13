@@ -1,4 +1,4 @@
-{ pkgs, pkgs-unstable }:
+{ pkgs }:
 [
   # Audio helper
   pkgs.sox
@@ -8,4 +8,6 @@
   pkgs.gphoto2
   # Image processing (for neovim image rendering)
   pkgs.imagemagick
+  # PDF rendering (for neovim image rendering)
+  pkgs.ghostscript
 ]

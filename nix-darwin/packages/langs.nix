@@ -1,13 +1,8 @@
-{ pkgs, pkgs-unstable }:
+{ pkgs }:
 [
-  pkgs.elixir
   pkgs.fnm
   pkgs.rustup
-  pkgs.bun
-  pkgs.uv
-  pkgs.go
-  pkgs.jdk
-  # pkgs-unstable.swift
-  # pkgs-unstable.swiftPackages.swiftpm
-  # pkgs.opam
+  pkgs.jdk21
+  # bun and uv are installed once by their official installers (installOnce in flake.nix)
+  # and then self-updated with `bun upgrade` / `uv self update`
 ]

@@ -19,6 +19,7 @@ require("lazy").setup({
   defaults = { lazy = true, version = false },
   install = { colorscheme = { "catppuccin", "habamax" } },
   checker = { enabled = true, notify = false, frequency = 86400 },
+  rocks = { enabled = false },
   performance = {
     rtp = {
       disabled_plugins = { "gzip", "matchit", "matchparen", "netrwPlugin", "tarPlugin", "tohtml", "tutor", "zipPlugin" },

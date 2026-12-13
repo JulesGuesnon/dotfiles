@@ -1,6 +1,4 @@
-{ pkgs, pkgs-unstable }:
+{ pkgs }:
 [
-  # pkgs.ghostty
   pkgs.aerospace
 ]
-

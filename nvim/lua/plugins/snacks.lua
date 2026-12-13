@@ -10,6 +10,7 @@ return {
   "folke/snacks.nvim",
   ---@type snacks.Config
   opts = {
+    image = { enabled = true },
     terminal = {
       win = { position = "float", border = "rounded", title = "Terminal", title_pos = "center" },
     },

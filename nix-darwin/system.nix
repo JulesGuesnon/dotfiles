@@ -3,11 +3,15 @@
 
   dock.autohide = true;
 
-  NSGlobalDomain.AppleICUForce24HourTime = true;
-  NSGlobalDomain.AppleInterfaceStyleSwitchesAutomatically = true;
-  NSGlobalDomain.KeyRepeat = 2;
-  NSGlobalDomain._HIHideMenuBar = true;
+  NSGlobalDomain = {
+    AppleICUForce24HourTime = true;
+    AppleInterfaceStyleSwitchesAutomatically = true;
+    KeyRepeat = 2;
+    _HIHideMenuBar = true;
+  };
 
-  finder.AppleShowAllExtensions = true;
-  finder.AppleShowAllFiles = true;
+  finder = {
+    AppleShowAllExtensions = true;
+    AppleShowAllFiles = true;
+  };
 }

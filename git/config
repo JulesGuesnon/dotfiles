@@ -1,0 +1,24 @@
+[user]
+	name = Jules Guesnon
+	email = jules.guesnon@hetic.net
+[init]
+	defaultBranch = main
+[submodule]
+	recurse = true
+[pull]
+	rebase = true
+[rebase]
+	# Uncommitted changes are stashed before a pull or rebase, and put back after
+	autoStash = true
+[push]
+	# The first push of a new branch needs no --set-upstream
+	autoSetupRemote = true
+[fetch]
+	# Forget remote branches that were deleted on the remote
+	prune = true
+[rerere]
+	# Remember how a conflict was resolved, and replay it when it comes back
+	enabled = true
+[merge]
+	# Conflict markers also show the original code, between yours and theirs
+	conflictStyle = zdiff3
