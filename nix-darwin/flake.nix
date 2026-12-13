@@ -8,8 +8,21 @@
   };
 
   outputs =
-    { self, nix-darwin, ... }:
+    { nix-darwin, ... }:
     let
+      # What belongs to one machine only: its user, its own apps and tools (see local.example.nix).
+      # Never tracked, and a git flake only sees tracked files: hence `path:` in the rebuild command.
+      local =
+        if builtins.pathExists ./local.nix then
+          ./local.nix
+        else
+          throw ''
+            nix-darwin/local.nix was not found.
+            New machine: copy local.example.nix to local.nix and set the user.
+            Otherwise the flake was not given as a path. Rebuild with:
+              sudo darwin-rebuild switch --flake path:$HOME/.config/nix-darwin#default
+          '';
+
       configuration =
         { pkgs, config, ... }:
         let
@@ -83,7 +96,6 @@
             ];
             casks = [
               "docker-desktop"
-              "tailscale-app"
               "fluidvoice"
               "raycast"
               "ghostty"
@@ -161,10 +173,6 @@
 
             defaults = import ./system.nix;
 
-            primaryUser = "julesguesnon";
-            # Set Git commit hash for darwin-version.
-            configurationRevision = self.rev or self.dirtyRev or null;
-
             # Used for backwards compatibility, please read the changelog before changing.
             # $ darwin-rebuild changelog
             stateVersion = 5;
@@ -172,9 +180,12 @@
         };
     in
     {
-      # sudo darwin-rebuild switch --flake ~/.config/nix-darwin#default
+      # sudo darwin-rebuild switch --flake path:$HOME/.config/nix-darwin#default
       darwinConfigurations."default" = nix-darwin.lib.darwinSystem {
-        modules = [ configuration ];
+        modules = [
+          configuration
+          local
+        ];
       };
     };
 }

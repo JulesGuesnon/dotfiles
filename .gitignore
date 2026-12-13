@@ -41,3 +41,6 @@
 
 # machine-local tool settings
 **/.claude/settings.local.json
+
+# One machine only: its user, its own apps and tools. Keep after the list above, the last match wins.
+nix-darwin/local.nix

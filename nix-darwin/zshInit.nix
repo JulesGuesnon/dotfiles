@@ -43,7 +43,8 @@
     alias n='nvim .'
     alias ls=eza
     alias l='ls -la'
-    alias drb='sudo darwin-rebuild switch --flake ~/.config/nix-darwin#default'
+    # path: so that the untracked local.nix is part of the build
+    alias drb='sudo darwin-rebuild switch --flake path:$HOME/.config/nix-darwin#default'
 
     cdn ()
     {
