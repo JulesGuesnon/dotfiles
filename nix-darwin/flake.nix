@@ -113,6 +113,12 @@
             ];
           };
 
+          # Read by every brew, the rebuild's brew bundle included: environment.variables would
+          # miss it, sudo drops the shell's environment
+          environment.etc."homebrew/brew.env".text = ''
+            HOMEBREW_NO_ANALYTICS=1
+          '';
+
           environment.systemPackages = packages;
 
           environment.variables = {
