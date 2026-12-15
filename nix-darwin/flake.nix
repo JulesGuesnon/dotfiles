@@ -86,10 +86,12 @@
           homebrew = {
             enable = true;
             onActivation = {
-              autoUpdate = true;
+              # brew update by hand: on a rebuild it cost 1.5s
+              autoUpdate = false;
               upgrade = true;
-              # Uninstalls any formula/cask not listed below (keeps app data, unlike "zap")
-              cleanup = "uninstall";
+              # A formula/cask removed from the lists below stays installed until a cleanup by hand
+              # (as a rebuild step it cost 1.7s, brew cleanup included)
+              cleanup = "none";
             };
             taps = [
               "ardia-browser/tap"
@@ -151,6 +153,9 @@
             };
             # Hard-links identical files in the store
             optimise.automatic = true;
+            # Hidden users Nix builds as, one per build running at once: at most 10 here (one per core).
+            # Each rebuild checks every one of them: 32 by default cost about 1s.
+            nrBuildUsers = 10;
           };
 
           # Touch ID instead of the password for sudo
@@ -178,6 +183,10 @@
             '';
 
             defaults = import ./system.nix;
+
+            # Building it evaluates a second whole system: 1.2s per rebuild after an edit.
+            # When needed: nix run github:nix-darwin/nix-darwin#darwin-uninstaller
+            tools.darwin-uninstaller.enable = false;
 
             # Used for backwards compatibility, please read the changelog before changing.
             # $ darwin-rebuild changelog
